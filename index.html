@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="影Protocol">
+  <meta name="theme-color" content="#050810">
+  <link rel="manifest" href="manifest.json">
+  <title>影 PROTOCOL</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Serif+JP:wght@400;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg:       #050810;
+      --surface:  #0a0e1a;
+      --s2:       #0f1525;
+      --border:   #1a2240;
+      --cyan:     #00e5ff;
+      --red:      #ff2d55;
+      --gold:     #ffd60a;
+      --green:    #00ff88;
+      --purple:   #bf5fff;
+      --text:     #c8d8f0;
+      --dim:      #4a5a7a;
+      --muted:    #2a3450;
+      --accent:   var(--cyan);
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Serif JP', serif;
+      height: 100dvh;
+      display: flex; flex-direction: column;
+    }
+
+    /* Animated grid */
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridDrift 25s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes gridDrift { 0%{transform:translateY(0)} 100%{transform:translateY(40px)} }
+
+    /* Scanlines */
+    body::after {
+      content:''; position:fixed; inset:0; z-index:999; pointer-events:none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+    }
+
+    /* Top glow bar */
+    .glow-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 100;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      transition: background 1s ease;
+    }
+
+    /* Header */
+    .header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5,8,16,0.9);
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-shadow: 0 0 20px currentColor;
+      transition: color 1s ease, text-shadow 1s ease;
+    }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .chapter-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      padding: 3px 8px;
+      border: 1px solid var(--muted);
+      border-radius: 2px;
+    }
+    .save-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      background: transparent;
+      padding: 3px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .save-btn:hover { background: rgba(0,229,255,0.1); }
+    .atmo-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      transition: background 1s ease, box-shadow 1s ease;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    /* Main content area */
+    .main {
+      flex: 1; overflow: hidden;
+      display: flex; flex-direction: column;
+      position: relative; z-index: 5;
+    }
+
+    /* Story text */
+    .story-area {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 20px 18px 10px;
+      scroll-behavior: smooth;
+    }
+    .story-area::-webkit-scrollbar { width: 3px; }
+    .story-area::-webkit-scrollbar-track { background: transparent; }
+    .story-area::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+    .story-text {
+      font-size: 15px;
+      line-height: 2.1;
+      color: var(--text);
+      max-width: 680px;
+      margin: 0 auto;
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+    .story-text b { color: #fff; font-weight: 700; }
+    .story-text .hi { color: var(--accent); font-family: 'Share Tech Mono', monospace; font-size: 13px; letter-spacing: 1px; }
+    .story-text .warn { color: var(--red); }
+    .story-text .good { color: var(--green); }
+    .story-text .gold { color: var(--gold); }
+
+    ruby { ruby-align: center; }
+    rt {
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 0.5px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Chapter divider */
+    .ch-divider {
+      margin: 16px 0;
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      opacity: 0.7;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .ch-divider::before, .ch-divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.4;
+    }
+
+    /* Choices */
+    .choices-area {
+      padding: 12px 18px 20px;
+      display: flex; flex-direction: column; gap: 8px;
+      max-width: 680px; margin: 0 auto; width: 100%;
+      flex-shrink: 0;
+    }
+
+    .choice-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      color: var(--text);
+      font-family: 'Noto Serif JP', serif;
+      font-size: 14px;
+      padding: 12px 16px;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 0 4px 4px 0;
+      transition: all 0.2s;
+      line-height: 1.6;
+      position: relative;
+      overflow: hidden;
+    }
+    .choice-btn::before {
+      content: '▶';
+      font-size: 9px;
+      color: var(--accent);
+      margin-right: 10px;
+      opacity: 0.6;
+    }
+    .choice-btn:hover {
+      background: rgba(0,229,255,0.06);
+      border-color: var(--accent);
+      border-left-color: var(--accent);
+      color: #fff;
+      transform: translateX(3px);
+    }
+    .choice-btn:active { transform: translateX(5px) scale(0.99); }
+
+    /* Save/Load overlay */
+    .overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5,8,16,0.92);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+    .overlay.hidden { display: none; }
+
+    .save-panel {
+      background: var(--s2);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      padding: 24px;
+      width: min(340px, 90vw);
+      border-radius: 4px;
+    }
+    .save-panel h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .save-slot {
+      border: 1px solid var(--border);
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface);
+    }
+    .save-slot:hover { border-color: var(--accent); background: rgba(0,229,255,0.06); }
+    .save-slot-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+    .save-slot-data { font-size: 13px; color: var(--text); }
+    .save-slot.empty .save-slot-data { color: var(--muted); font-style: italic; }
+
+    .panel-btns { display: flex; gap: 8px; margin-top: 16px; }
+    .panel-btn {
+      flex: 1;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: 2px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: transparent; color: var(--dim);
+      cursor: pointer; border-radius: 2px;
+      transition: all 0.2s;
+    }
+    .panel-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .panel-btn.active { border-color: var(--accent); color: var(--accent); }
+    .close-btn {
+      width: 100%; margin-top: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: 2px;
+      padding: 10px; border: 1px solid var(--border);
+      background: transparent; color: var(--dim);
+      cursor: pointer; border-radius: 2px;
+      transition: all 0.2s;
+    }
+    .close-btn:hover { border-color: var(--red); color: var(--red); }
+
+    /* Ending screen */
+    .ending-screen {
+      position: fixed; inset: 0; z-index: 300;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+      animation: fadeIn 1s ease;
+    }
+    .ending-screen.hidden { display: none; }
+    .ending-icon { font-size: 60px; margin-bottom: 20px; }
+    .ending-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px; letter-spacing: 5px;
+      color: var(--accent); margin-bottom: 8px;
+      text-shadow: 0 0 30px currentColor;
+    }
+    .ending-subtitle { font-size: 16px; color: var(--dim); margin-bottom: 24px; line-height: 1.8; }
+    .ending-desc { font-size: 14px; color: var(--text); max-width: 340px; line-height: 2; margin-bottom: 32px; }
+    .restart-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px; letter-spacing: 3px;
+      padding: 14px 32px;
+      border: 1px solid var(--accent);
+      background: transparent; color: var(--accent);
+      cursor: pointer; border-radius: 2px;
+      transition: all 0.3s;
+    }
+    .restart-btn:hover { background: rgba(0,229,255,0.1); box-shadow: 0 0 20px rgba(0,229,255,0.2); }
+
+    /* Notification toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+      z-index: 500;
+      background: var(--s2); border: 1px solid var(--accent);
+      font-family: 'Share Tech Mono', monospace; font-size: 11px;
+      letter-spacing: 2px; color: var(--accent);
+      padding: 8px 20px; border-radius: 2px;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Title screen */
+    .title-screen {
+      position: fixed; inset: 0; z-index: 400;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0;
+      animation: fadeIn 0.8s ease;
+    }
+    .title-screen.hidden { display: none; }
+    .title-kanji {
+      font-family: 'Noto Serif JP', serif;
+      font-size: min(160px, 35vw);
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 0 60px rgba(0,229,255,0.4);
+      line-height: 1;
+      animation: glitch 4s ease-in-out infinite;
+    }
+    @keyframes glitch {
+      0%,90%,100%{text-shadow:0 0 60px rgba(0,229,255,0.4);}
+      92%{text-shadow:3px 0 0 rgba(255,45,85,0.8),-3px 0 0 rgba(0,229,255,0.8);}
+      94%{text-shadow:-3px 0 0 rgba(255,45,85,0.8),3px 0 0 rgba(0,229,255,0.8);}
+      96%{text-shadow:3px 0 0 rgba(255,45,85,0.8),-3px 0 0 rgba(0,229,255,0.8);}
+    }
+    .title-eng {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: min(38px, 10vw); letter-spacing: 10px;
+      color: var(--dim); margin-top: 4px;
+    }
+    .title-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: 3px; color: var(--muted);
+      margin-top: 12px; margin-bottom: 40px;
+    }
+    .start-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px; letter-spacing: 4px;
+      padding: 16px 40px;
+      border: 1px solid var(--accent);
+      background: transparent; color: var(--accent);
+      cursor: pointer; border-radius: 2px;
+      transition: all 0.3s;
+      box-shadow: 0 0 20px rgba(0,229,255,0.1);
+    }
+    .start-btn:hover { background: rgba(0,229,255,0.08); box-shadow: 0 0 30px rgba(0,229,255,0.2); }
+    .load-title-btn {
+      margin-top: 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: 3px;
+      padding: 10px 24px;
+      border: 1px solid var(--muted);
+      background: transparent; color: var(--dim);
+      cursor: pointer; border-radius: 2px;
+      transition: all 0.2s;
+    }
+    .load-title-btn:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="glow-bar" id="glowBar"></div>
+
+<!-- Title Screen -->
+<div class="title-screen" id="titleScreen">
+  <div class="title-kanji">影</div>
+  <div class="title-eng">PROTOCOL</div>
+  <div class="title-sub">東京 · 2087 · ネオノワール</div>
+  <button class="start-btn" onclick="startGame()">▶ PLAY</button>
+  <button class="load-title-btn" onclick="openSavePanel('load')">LOAD SAVE</button>
+</div>
+
+<!-- Main Game UI -->
+<div class="header">
+  <div class="logo" id="logoEl">影 PROTOCOL</div>
+  <div class="header-right">
+    <div class="chapter-badge" id="chapterBadge">CH 1</div>
+    <div class="atmo-dot" id="atmoDot"></div>
+    <button class="save-btn" onclick="openSavePanel('save')">セーブ</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="story-area" id="storyArea">
+    <div class="story-text" id="storyText"></div>
+  </div>
+  <div style="max-width:680px;width:100%;margin:0 auto;">
+    <div class="choices-area" id="choicesArea"></div>
+  </div>
+</div>
+
+<!-- Save/Load Overlay -->
+<div class="overlay hidden" id="overlay">
+  <div class="save-panel">
+    <h2 id="panelTitle">セーブ</h2>
+    <div id="saveSlots"></div>
+    <div class="panel-btns">
+      <button class="panel-btn active" id="btnSave" onclick="setPanelMode('save')">SAVE</button>
+      <button class="panel-btn" id="btnLoad" onclick="setPanelMode('load')">LOAD</button>
+    </div>
+    <button class="close-btn" onclick="closeSavePanel()">✕ 閉じる</button>
+  </div>
+</div>
+
+<!-- Ending Screen -->
+<div class="ending-screen hidden" id="endingScreen">
+  <div class="ending-icon" id="endIcon"></div>
+  <div class="ending-title" id="endTitle"></div>
+  <div class="ending-subtitle" id="endSub"></div>
+  <div class="ending-desc" id="endDesc"></div>
+  <button class="restart-btn" onclick="restartGame()">↺ 最初から</button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// ATMOSPHERE SYSTEM
+// ══════════════════════════════════════════════════
+const ATMO_COLORS = {
+  neutral: '#00e5ff',
+  tense:   '#ffd60a',
+  danger:  '#ff2d55',
+  calm:    '#00ff88',
+  reveal:  '#bf5fff',
+  ending:  '#00e5ff',
+};
+
+function setAtmo(type) {
+  const c = ATMO_COLORS[type] || ATMO_COLORS.neutral;
+  document.getElementById('glowBar').style.background = `linear-gradient(90deg,transparent,${c},transparent)`;
+  document.getElementById('atmoDot').style.background = c;
+  document.getElementById('atmoDot').style.boxShadow = `0 0 8px ${c}`;
+  document.getElementById('logoEl').style.color = c;
+  document.getElementById('logoEl').style.textShadow = `0 0 20px ${c}`;
+  document.documentElement.style.setProperty('--accent', c);
+}
+
+// ══════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════
+let currentScene = 'start';
+let currentChapter = 1;
+let panelMode = 'save';
+
+// ══════════════════════════════════════════════════
+// SCENES
+// ══════════════════════════════════════════════════
+const SCENES = {
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 1：依頼
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  start: {
+    chapter: 1, atmo: 'neutral',
+    text: `<div class="ch-divider">第一章：依頼</div>
+
+<b>午前三時。</b>
+
+あなたの<ruby>事務所<rt>じむしょ</rt></ruby>は<ruby>新宿<rt>しんじゅく</rt></ruby>の<ruby>古<rt>ふる</rt></ruby>いビルの<ruby>六階<rt>ろっかい</rt></ruby>にあります。<ruby>窓<rt>まど</rt></ruby>から<ruby>見<rt>み</rt></ruby>える<ruby>街<rt>まち</rt></ruby>はネオンの<ruby>光<rt>ひかり</rt></ruby>で<ruby>輝<rt>かがや</rt></ruby>いています。<ruby>雨<rt>あめ</rt></ruby>が<ruby>降<rt>ふ</rt></ruby>っています。
+
+スクリーンが<ruby>光<rt>ひか</rt></ruby>ります。
+
+<span class="hi">▶ 新しいメッセージ：暗号化済み</span>
+
+『<ruby>仕事<rt>しごと</rt></ruby>がある。<ruby>報酬<rt>ほうしゅう</rt></ruby>は<ruby>五百万円<rt>ごひゃくまんえん</rt></ruby>。<ruby>対象<rt>たいしょう</rt></ruby>は「影」と<ruby>呼<rt>よ</rt></ruby>ばれる<ruby>暗殺者<rt>あんさつしゃ</rt></ruby>。<ruby>危険<rt>きけん</rt></ruby>だ。<ruby>情報<rt>じょうほう</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>なら<ruby>連絡<rt>れんらく</rt></ruby>を。』
+
+<ruby>五百万<rt>ごひゃくまん</rt></ruby>——あなたの<ruby>家賃<rt>やちん</rt></ruby>は<ruby>三ヶ月<rt>さんかげつ</rt></ruby><ruby>遅<rt>おく</rt></ruby>れています。`,
+    choices: [
+      { text: '仕事を受ける', next: 'accept_job' },
+      { text: '依頼人をハッキングして調べる', next: 'hack_client' },
+      { text: '断る', next: 'decline_job' },
+    ]
+  },
+
+  decline_job: {
+    chapter: 1, atmo: 'neutral',
+    text: `あなたはメッセージを<ruby>削除<rt>さくじょ</rt></ruby>します。
+
+<ruby>三日後<rt>みっかご</rt></ruby>、あなたの<ruby>銀行口座<rt>ぎんこうこうざ</rt></ruby>は<ruby>空<rt>から</rt></ruby>になります。
+
+<ruby>四日後<rt>よっかご</rt></ruby>、「影」があなたの<ruby>事務所<rt>じむしょ</rt></ruby>の<ruby>窓<rt>まど</rt></ruby>から<ruby>入<rt>はい</rt></ruby>ってきます。
+
+「<ruby>仕事<rt>しごと</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>でしょう」と<ruby>言<rt>い</rt></ruby>います。「<ruby>選択肢<rt>せんたくし</rt></ruby>がなくなった<ruby>今<rt>いま</rt></ruby>は。」
+
+<span class="warn">あなたに<ruby>逃<rt>に</rt></ruby>げる<ruby>場所<rt>ばしょ</rt></ruby>はありません。</span>`,
+    choices: [
+      { text: '「……話を聞こう」', next: 'accept_job_late' },
+    ]
+  },
+
+  accept_job_late: {
+    chapter: 1, atmo: 'tense',
+    text: `影は<ruby>微笑<rt>ほほえ</rt></ruby>みます。<ruby>笑顔<rt>えがお</rt></ruby>は<ruby>冷<rt>つめ</rt></ruby>たい。
+
+「<ruby>賢<rt>かしこ</rt></ruby>い<ruby>選択<rt>せんたく</rt></ruby>です」
+
+→ <ruby>第一章<rt>だいいっしょう</rt></ruby>へ`,
+    choices: [
+      { text: '「何をすればいい？」', next: 'mission_briefing' },
+    ]
+  },
+
+  hack_client: {
+    chapter: 1, atmo: 'tense',
+    text: `コードを<ruby>走<rt>はし</rt></ruby>らせます。ファイアウォールを<ruby>突破<rt>とっぱ</rt></ruby>します。
+
+<ruby>三十分後<rt>さんじゅっぷんご</rt></ruby>——
+
+<ruby>依頼人<rt>いらいにん</rt></ruby>は「タワー・セキュリティ社」。<ruby>東京<rt>とうきょう</rt></ruby>で<ruby>最<rt>もっと</rt></ruby>も<ruby>強力<rt>きょうりょく</rt></ruby>な<ruby>民間軍事企業<rt>みんかんぐんじきぎょう</rt></ruby>。<ruby>表向<rt>おもてむ</rt></ruby>きは<ruby>警備会社<rt>けいびがいしゃ</rt></ruby>、<ruby>裏<rt>うら</rt></ruby>では<ruby>暗殺<rt>あんさつ</rt></ruby>と<ruby>情報<rt>じょうほう</rt></ruby>の<ruby>売買<rt>ばいばい</rt></ruby>。
+
+<ruby>影<rt>かげ</rt></ruby>はタワー社の<ruby>元工作員<rt>もとこうさくいん</rt></ruby>——<ruby>裏切<rt>うらぎ</rt></ruby>って<ruby>逃<rt>に</rt></ruby>げた。
+
+<span class="warn">あなたは<ruby>危険<rt>きけん</rt></ruby>な<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>持<rt>も</rt></ruby>ってしまいました。</span>
+
+でも<ruby>五百万<rt>ごひゃくまん</rt></ruby>は<ruby>本物<rt>ほんもの</rt></ruby>です。`,
+    choices: [
+      { text: 'それでも仕事を受ける', next: 'accept_job' },
+      { text: '情報を売る', next: 'sell_info' },
+    ]
+  },
+
+  sell_info: {
+    chapter: 1, atmo: 'danger',
+    text: `<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>別<rt>べつ</rt></ruby>のブローカーに<ruby>売<rt>う</rt></ruby>ろうとします。
+
+<ruby>三分後<rt>さんぷんご</rt></ruby>、あなたの<ruby>事務所<rt>じむしょ</rt></ruby>の<ruby>照明<rt>しょうめい</rt></ruby>が<ruby>消<rt>き</rt></ruby>えます。
+
+<ruby>声<rt>こえ</rt></ruby>が<ruby>暗闇<rt>くらやみ</rt></ruby>から<ruby>聞<rt>き</rt></ruby>こえます。
+
+「<ruby>裏切<rt>うらぎ</rt></ruby>りは<ruby>好<rt>す</rt></ruby>きじゃない」
+
+<span class="warn"><ruby>影<rt>かげ</rt></ruby>は<ruby>既<rt>すで</rt></ruby>にここにいます。</span>`,
+    choices: [
+      { text: '「待って！話し合おう！」', next: 'accept_job' },
+    ]
+  },
+
+  accept_job: {
+    chapter: 1, atmo: 'neutral',
+    text: `「<ruby>受<rt>う</rt></ruby>ける」とあなたは<ruby>返信<rt>へんしん</rt></ruby>します。
+
+<ruby>一時間後<rt>いちじかんご</rt></ruby>、タワー社の<ruby>担当者<rt>たんとうしゃ</rt></ruby>が<ruby>来<rt>き</rt></ruby>ます。<ruby>名前<rt>なまえ</rt></ruby>は「Mr.シロ」。<ruby>白<rt>しろ</rt></ruby>いスーツ。<ruby>笑顔<rt>えがお</rt></ruby>がない。
+
+「影を<ruby>追跡<rt>ついせき</rt></ruby>してください。<ruby>殺<rt>ころ</rt></ruby>す<ruby>必要<rt>ひつよう</rt></ruby>はない。<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>持<rt>も</rt></ruby>っている。それが<ruby>欲<rt>ほ</rt></ruby>しい」
+
+<ruby>倍<rt>ばい</rt></ruby>の<ruby>支払い<rt>しはらい</rt></ruby>、と<ruby>書<rt>か</rt></ruby>かれた<ruby>封筒<rt>ふうとう</rt></ruby>を<ruby>置<rt>お</rt></ruby>いていきます。
+
+<span class="gold"><ruby>一千万円<rt>いっせんまんえん</rt></ruby>。</span>`,
+    choices: [
+      { text: '仕事の詳細を聞く', next: 'mission_briefing' },
+    ]
+  },
+
+  mission_briefing: {
+    chapter: 1, atmo: 'tense',
+    text: `ファイルが<ruby>届<rt>とど</rt></ruby>きます。
+
+影の<ruby>本名<rt>ほんみょう</rt></ruby>：<ruby>不明<rt>ふめい</rt></ruby>
+<ruby>年齢<rt>ねんれい</rt></ruby>：<ruby>不明<rt>ふめい</rt></ruby>
+<ruby>性別<rt>せいべつ</rt></ruby>：<ruby>不明<rt>ふめい</rt></ruby>
+<ruby>最後<rt>さいご</rt></ruby>の<ruby>目撃<rt>もくげき</rt></ruby>：<ruby>渋谷<rt>しぶや</rt></ruby>、<ruby>三日前<rt>みっかまえ</rt></ruby>
+
+「<ruby>危険<rt>きけん</rt></ruby>な<ruby>仕事<rt>しごと</rt></ruby>だ」とあなたは<ruby>思<rt>おも</rt></ruby>います。
+
+でも<ruby>選択<rt>せんたく</rt></ruby>はもう<ruby>終<rt>お</rt></ruby>わりました。`,
+    choices: [
+      { text: '渋谷へ向かう', next: 'ch2_start' },
+    ]
+  },
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 2：接触
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ch2_start: {
+    chapter: 2, atmo: 'tense',
+    text: `<div class="ch-divider">第二章：接触</div>
+
+<b>渋谷、深夜。</b>
+
+<ruby>雨<rt>あめ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>、あなたは<ruby>古<rt>ふる</rt></ruby>いバーに<ruby>入<rt>はい</rt></ruby>ります。<ruby>情報屋<rt>じょうほうや</rt></ruby>の<ruby>レイコ<rt>れいこ</rt></ruby>が<ruby>待<rt>ま</rt></ruby>っています。
+
+「影について<ruby>知<rt>し</rt></ruby>りたいの？」<ruby>彼女<rt>かのじょ</rt></ruby>は<ruby>笑<rt>わら</rt></ruby>います。「<ruby>若い<rt>わかい</rt></ruby><ruby>探偵<rt>たんてい</rt></ruby>ね。まだ<ruby>生<rt>い</rt></ruby>きてるのが<ruby>不思議<rt>ふしぎ</rt></ruby>」
+
+「<ruby>情報<rt>じょうほう</rt></ruby>は<ruby>高<rt>たか</rt></ruby>い」と<ruby>彼女<rt>かのじょ</rt></ruby>は<ruby>言<rt>い</rt></ruby>います。「でも<ruby>払<rt>はら</rt></ruby>えるでしょう？<ruby>倍<rt>ばい</rt></ruby>の<ruby>支払い<rt>しはらい</rt></ruby>をもらったんだから」
+
+<span class="warn">どうして<ruby>知<rt>し</rt></ruby>っているのか。</span>`,
+    choices: [
+      { text: '「情報を買う」', next: 'buy_info' },
+      { text: '「なぜ知っている？」', next: 'confront_reiko' },
+    ]
+  },
+
+  confront_reiko: {
+    chapter: 2, atmo: 'tense',
+    text: `レイコは<ruby>笑顔<rt>えがお</rt></ruby>を<ruby>消<rt>け</rt></ruby>しません。
+
+「<ruby>私<rt>わたし</rt></ruby>は<ruby>情報<rt>じょうほう</rt></ruby>ブローカーよ。<ruby>知<rt>し</rt></ruby>ることが<ruby>仕事<rt>しごと</rt></ruby>」
+
+「タワー社のために<ruby>働<rt>はたら</rt></ruby>いているのか？」
+
+「<ruby>誰<rt>だれ</rt></ruby>のためでもない。でも……」<ruby>彼女<rt>かのじょ</rt></ruby>は<ruby>声<rt>こえ</rt></ruby>を<ruby>低<rt>ひく</rt></ruby>くします。「<ruby>危険<rt>きけん</rt></ruby>な<ruby>仕事<rt>しごと</rt></ruby>。影はあなたを<ruby>既<rt>すで</rt></ruby>に<ruby>知<rt>し</rt></ruby>っている」
+
+<span class="warn">あなたは<ruby>窓<rt>まど</rt></ruby>を<ruby>見<rt>み</rt></ruby>ます。</span>`,
+    choices: [
+      { text: '「情報を買う」', next: 'buy_info' },
+      { text: '今すぐ店を出る', next: 'leave_bar' },
+    ]
+  },
+
+  leave_bar: {
+    chapter: 2, atmo: 'danger',
+    text: `あなたは<ruby>立<rt>た</rt></ruby>ち<ruby>上<rt>あ</rt></ruby>がります。
+
+<ruby>雨<rt>あめ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>へ。
+
+<ruby>路地<rt>ろじ</rt></ruby>に<ruby>入<rt>はい</rt></ruby>った<ruby>瞬間<rt>しゅんかん</rt></ruby>——
+
+「<ruby>随分<rt>ずいぶん</rt></ruby>と<ruby>急<rt>いそ</rt></ruby>ぐのね」
+
+<ruby>声<rt>こえ</rt></ruby>。<ruby>後<rt>うし</rt></ruby>ろから。
+
+あなたは<ruby>振<rt>ふ</rt></ruby>り<ruby>返<rt>かえ</rt></ruby>ります。
+
+<ruby>影<rt>かげ</rt></ruby>がいます。`,
+    choices: [
+      { text: '「あなたが……影？」', next: 'first_contact' },
+    ]
+  },
+
+  buy_info: {
+    chapter: 2, atmo: 'tense',
+    text: `レイコが<ruby>話<rt>はな</rt></ruby>します：
+
+「影はタワー社の<ruby>最高機密<rt>さいこうきみつ</rt></ruby>を<ruby>持<rt>も</rt></ruby>っている。<ruby>人工知能<rt>じんこうちのう</rt></ruby>の<ruby>兵器化<rt>へいきか</rt></ruby>プログラム——『<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>』。<ruby>全<rt>すべ</rt></ruby>ての<ruby>市民<rt>しみん</rt></ruby>を<ruby>監視<rt>かんし</rt></ruby>できるシステム」
+
+「タワー社はなぜ<ruby>警察<rt>けいさつ</rt></ruby>を<ruby>使<rt>つか</rt></ruby>わない？」
+
+「<ruby>警察<rt>けいさつ</rt></ruby>も<ruby>監視<rt>かんし</rt></ruby>されているから」レイコは<ruby>静<rt>しず</rt></ruby>かに<ruby>言<rt>い</rt></ruby>います。「<ruby>あなた<rt>あなた</rt></ruby>も<ruby>気<rt>き</rt></ruby>をつけて」
+
+<ruby>支払<rt>しはら</rt></ruby>いを<ruby>終<rt>お</rt></ruby>えて<ruby>店<rt>みせ</rt></ruby>を<ruby>出<rt>で</rt></ruby>ます。<ruby>雨<rt>あめ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>——`,
+    choices: [
+      { text: '路地を歩く', next: 'first_contact' },
+    ]
+  },
+
+  first_contact: {
+    chapter: 2, atmo: 'reveal',
+    text: `<ruby>人影<rt>ひとかげ</rt></ruby>。
+
+<ruby>暗<rt>くら</rt></ruby>い<ruby>路地<rt>ろじ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に、<ruby>誰<rt>だれ</rt></ruby>かがいます。
+
+「タワー社に<ruby>雇<rt>やと</rt></ruby>われた」と<ruby>声<rt>こえ</rt></ruby>が<ruby>言<rt>い</rt></ruby>います。「あなたは<ruby>優秀<rt>ゆうしゅう</rt></ruby>なハッカー。私には<ruby>必要<rt>ひつよう</rt></ruby>」
+
+「あなたが……影？」
+
+「そう」
+
+<ruby>雨<rt>あめ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>で、<ruby>笑顔<rt>えがお</rt></ruby>が<ruby>見<rt>み</rt></ruby>えます。<ruby>温<rt>あたた</rt></ruby>かい<ruby>笑顔<rt>えがお</rt></ruby>——あなたが<ruby>予想<rt>よそう</rt></ruby>していたものとは<ruby>違<rt>ちが</rt></ruby>う。
+
+「<ruby>選択<rt>せんたく</rt></ruby>してください。タワー社を<ruby>助<rt>たす</rt></ruby>ける。それとも……私を<ruby>助<rt>たす</rt></ruby>ける」`,
+    choices: [
+      { text: '「話を聞かせて」', next: 'kage_story' },
+      { text: '「お前を逮捕する」', next: 'arrest_attempt' },
+    ]
+  },
+
+  arrest_attempt: {
+    chapter: 2, atmo: 'danger',
+    text: `あなたは<ruby>手<rt>て</rt></ruby>を<ruby>伸<rt>の</rt></ruby>ばします。
+
+影は<ruby>動<rt>うご</rt></ruby>きません。
+
+「<ruby>警察<rt>けいさつ</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでも<ruby>無駄<rt>むだ</rt></ruby>よ。<ruby>警察<rt>けいさつ</rt></ruby>はタワー社の<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>見<rt>み</rt></ruby>ている。<ruby>私<rt>わたし</rt></ruby>の<ruby>存在<rt>そんざい</rt></ruby>は<ruby>消<rt>け</rt></ruby>された」
+
+「<ruby>嘘<rt>うそ</rt></ruby>だ」
+
+「そう？」影は<ruby>スマートフォン<rt>すまーとふぉん</rt></ruby>を<ruby>見<rt>み</rt></ruby>せます。「あなたのファイルを<ruby>見<rt>み</rt></ruby>てください。三<ruby>分前<rt>ぷんまえ</rt></ruby>に<ruby>変更<rt>へんこう</rt></ruby>された」
+
+あなたのデータが<ruby>変<rt>か</rt></ruby>わっています。<ruby>前科者<rt>ぜんかもの</rt></ruby>として。
+
+<span class="warn">罠にかかりました。</span>`,
+    choices: [
+      { text: '「……話を聞く」', next: 'kage_story' },
+    ]
+  },
+
+  kage_story: {
+    chapter: 2, atmo: 'calm',
+    text: `<ruby>雨<rt>あめ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>、影は<ruby>話<rt>はな</rt></ruby>します。
+
+「タワー社は『<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>』を<ruby>作<rt>つく</rt></ruby>っている。<ruby>東京中<rt>とうきょうじゅう</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>を<ruby>監視<rt>かんし</rt></ruby>するAIシステム。<ruby>私<rt>わたし</rt></ruby>は<ruby>作<rt>つく</rt></ruby>った<ruby>人間<rt>にんげん</rt></ruby>の<ruby>一人<rt>ひとり</rt></ruby>だった」
+
+「なぜ<ruby>裏切<rt>うらぎ</rt></ruby>った？」
+
+「<ruby>裏切<rt>うらぎ</rt></ruby>ってない。<ruby>正しいことをしただけ<rt>ただしいことをしただけ</rt></ruby>」
+
+<ruby>雨<rt>あめ</rt></ruby>が<ruby>強<rt>つよ</rt></ruby>くなります。
+
+「<ruby>手伝<rt>てつだ</rt></ruby>ってください。<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>世界<rt>せかい</rt></ruby>に<ruby>公開<rt>こうかい</rt></ruby>するために」`,
+    choices: [
+      { text: '「……わかった」', next: 'ch3_start' },
+      { text: '「まだ信じられない」', next: 'ch3_doubt' },
+    ]
+  },
+
+  ch3_doubt: {
+    chapter: 2, atmo: 'tense',
+    text: `「<ruby>証拠<rt>しょうこ</rt></ruby>が<ruby>欲<rt>ほ</rt></ruby>しい」
+
+影はうなずきます。「<ruby>賢<rt>かしこ</rt></ruby>い。<ruby>三日間<rt>みっかかん</rt></ruby><ruby>待<rt>ま</rt></ruby>って」
+
+カードを<ruby>渡<rt>わた</rt></ruby>します。
+
+<span class="hi">接触コード：影-07</span>
+
+「<ruby>危<rt>あぶ</rt></ruby>なくなったら<ruby>使<rt>つか</rt></ruby>って」`,
+    choices: [
+      { text: '事務所に戻る', next: 'ch3_start' },
+    ]
+  },
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 3：罠
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ch3_start: {
+    chapter: 3, atmo: 'tense',
+    text: `<div class="ch-divider">第三章：罠</div>
+
+<b>翌日。</b>
+
+あなたは<ruby>事務所<rt>じむしょ</rt></ruby>でコードを<ruby>書<rt>か</rt></ruby>いています。
+
+<ruby>影<rt>かげ</rt></ruby>を<ruby>追跡<rt>ついせき</rt></ruby>する<ruby>罠<rt>わな</rt></ruby>——タワー社のために。でも<ruby>昨夜<rt>さくや</rt></ruby>の<ruby>言葉<rt>ことば</rt></ruby>が<ruby>頭<rt>あたま</rt></ruby>から<ruby>離<rt>はな</rt></ruby>れません。
+
+「<ruby>危険<rt>きけん</rt></ruby>なゲームをしているわね」
+
+<ruby>声<rt>こえ</rt></ruby>は<ruby>背後<rt>はいご</rt></ruby>から。
+
+レイコ。<ruby>事務所<rt>じむしょ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に。
+
+「どうやって——」
+
+「<ruby>情報<rt>じょうほう</rt></ruby>ブローカーよ。<ruby>鍵<rt>かぎ</rt></ruby>くらい<ruby>開<rt>あ</rt></ruby>けられる」`,
+    choices: [
+      { text: '「何の用？」', next: 'reiko_warning' },
+      { text: '「出て行け」', next: 'reiko_kicked' },
+    ]
+  },
+
+  reiko_kicked: {
+    chapter: 3, atmo: 'tense',
+    text: `「<ruby>出<rt>で</rt></ruby>て<ruby>行<rt>い</rt></ruby>け」
+
+レイコは<ruby>立<rt>た</rt></ruby>ち<ruby>上<rt>あ</rt></ruby>がります。ドアの<ruby>前<rt>まえ</rt></ruby>で<ruby>止<rt>と</rt></ruby>まります。
+
+「<ruby>一<rt>ひと</rt></ruby>つだけ」と<ruby>言<rt>い</rt></ruby>います。「<ruby>罠<rt>わな</rt></ruby>は<ruby>機能<rt>きのう</rt></ruby>しない。影は<ruby>既<rt>すで</rt></ruby>にあなたのコードを<ruby>読<rt>よ</rt></ruby>んだ」
+
+<ruby>窓<rt>まど</rt></ruby>を<ruby>見<rt>み</rt></ruby>ます。
+
+「どうして……？」
+
+レイコは<ruby>行<rt>い</rt></ruby>ってしまいます。`,
+    choices: [
+      { text: '影に連絡する', next: 'contact_kage' },
+      { text: 'タワー社に報告する', next: 'report_tower' },
+    ]
+  },
+
+  reiko_warning: {
+    chapter: 3, atmo: 'tense',
+    text: `「タワー社が<ruby>動<rt>うご</rt></ruby>いている」とレイコが<ruby>言<rt>い</rt></ruby>います。「あなたを<ruby>利用<rt>りよう</rt></ruby>するつもり。仕事が<ruby>終<rt>お</rt></ruby>わったら——」
+
+レイコは<ruby>指<rt>ゆび</rt></ruby>で<ruby>首<rt>くび</rt></ruby>を<ruby>切<rt>き</rt></ruby>るジェスチャーをします。
+
+「<ruby>証拠<rt>しょうこ</rt></ruby>は？」
+
+「これ」
+
+ファイルを<ruby>見<rt>み</rt></ruby>せます。あなたの<ruby>名前<rt>なまえ</rt></ruby>。「<ruby>処理対象<rt>しょりたいしょう</rt></ruby>」として。
+
+<span class="warn"><ruby>仕事<rt>しごと</rt></ruby>が<ruby>終<rt>お</rt></ruby>わったら、タワー社はあなたを<ruby>消<rt>け</rt></ruby>す。</span>`,
+    choices: [
+      { text: '影に連絡する', next: 'contact_kage' },
+      { text: 'タワー社に報告する（賭けに出る）', next: 'report_tower' },
+    ]
+  },
+
+  report_tower: {
+    chapter: 3, atmo: 'danger',
+    text: `Mr.シロに<ruby>連絡<rt>れんらく</rt></ruby>します。
+
+「<ruby>影<rt>かげ</rt></ruby>と<ruby>接触<rt>せっしょく</rt></ruby>しました。<ruby>渋谷<rt>しぶや</rt></ruby>です」
+
+「よくやった」シロが<ruby>言<rt>い</rt></ruby>います。「<ruby>場所<rt>ばしょ</rt></ruby>を<ruby>教<rt>おし</rt></ruby>えて」
+
+あなたは<ruby>教<rt>おし</rt></ruby>えます。
+
+<ruby>一時間後<rt>いちじかんご</rt></ruby>——<ruby>爆発<rt>ばくはつ</rt></ruby>のニュース。<ruby>渋谷<rt>しぶや</rt></ruby>の<ruby>古<rt>ふる</rt></ruby>いビル。
+
+<ruby>影<rt>かげ</rt></ruby>の<ruby>安否<rt>あんぴ</rt></ruby>は<ruby>不明<rt>ふめい</rt></ruby>。
+
+あなたの<ruby>銀行口座<rt>ぎんこうこうざ</rt></ruby>は<ruby>凍結<rt>とうけつ</rt></ruby>されています。
+
+<span class="warn">タワー社は<ruby>証人<rt>しょうにん</rt></ruby>を<ruby>必要<rt>ひつよう</rt></ruby>としません。</span>`,
+    choices: [
+      { text: '逃げる', next: 'ch4_betrayal' },
+    ]
+  },
+
+  contact_kage: {
+    chapter: 3, atmo: 'calm',
+    text: `カードのコードを<ruby>使<rt>つか</rt></ruby>います。
+
+<ruby>暗号化<rt>あんごうか</rt></ruby>されたメッセージが<ruby>返<rt>かえ</rt></ruby>ってきます：
+
+「<ruby>知<rt>し</rt></ruby>っていた。<ruby>会<rt>あ</rt></ruby>いましょう」
+
+<ruby>場所<rt>ばしょ</rt></ruby>：<ruby>新宿<rt>しんじゅく</rt></ruby>の<ruby>廃工場<rt>はいこうじょう</rt></ruby>
+<ruby>時間<rt>じかん</rt></ruby>：<ruby>深夜二時<rt>しんやにじ</rt></ruby>
+
+<span class="good">あなたは<ruby>決<rt>き</rt></ruby>めました。</span>`,
+    choices: [
+      { text: '廃工場へ向かう', next: 'ch4_start' },
+    ]
+  },
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 4：真実
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ch4_start: {
+    chapter: 4, atmo: 'tense',
+    text: `<div class="ch-divider">第四章：真実</div>
+
+<b>廃工場。</b>
+
+影が<ruby>待<rt>ま</rt></ruby>っています。コンピューターが<ruby>並<rt>なら</rt></ruby>んでいます。<ruby>画面<rt>がめん</rt></ruby>には——
+
+「<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>」のコード。
+
+「これが<ruby>全部<rt>ぜんぶ</rt></ruby>か？」
+
+「<ruby>一部<rt>いちぶ</rt></ruby>。でも<ruby>十分<rt>じゅうぶん</rt></ruby>」影が<ruby>言<rt>い</rt></ruby>います。「このシステムは<ruby>既<rt>すで</rt></ruby>に<ruby>稼働<rt>かどう</rt></ruby>している。東京の<ruby>全市民<rt>ぜんしみん</rt></ruby>が<ruby>見<rt>み</rt></ruby>られている。<ruby>今<rt>いま</rt></ruby>、この<ruby>瞬間<rt>しゅんかん</rt></ruby>も」
+
+あなたは<ruby>画面<rt>がめん</rt></ruby>を<ruby>見<rt>み</rt></ruby>ます。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>顔<rt>かお</rt></ruby>が<ruby>表示<rt>ひょうじ</rt></ruby>されています。<ruby>今日<rt>きょう</rt></ruby>の<ruby>行動<rt>こうどう</rt></ruby>が<ruby>全部<rt>ぜんぶ</rt></ruby>記録されています。`,
+    choices: [
+      { text: 'データを解析する', next: 'analyze_data' },
+      { text: '「どうするつもりだ？」', next: 'kage_plan' },
+    ]
+  },
+
+  ch4_betrayal: {
+    chapter: 4, atmo: 'danger',
+    text: `<div class="ch-divider">第四章：裏切りの後</div>
+
+あなたは<ruby>逃<rt>に</rt></ruby>げています。
+
+<ruby>雨<rt>あめ</rt></ruby>の<ruby>新宿<rt>しんじゅく</rt></ruby>。タワー社の<ruby>エージェント<rt>えーじぇんと</rt></ruby>が<ruby>後<rt>うし</rt></ruby>ろにいます。
+
+<ruby>路地<rt>ろじ</rt></ruby>で——影がいます。
+
+「<ruby>生<rt>い</rt></ruby>きていた！」
+
+「<ruby>当然<rt>とうぜん</rt></ruby>」影は<ruby>冷<rt>つめ</rt></ruby>たく<ruby>言<rt>い</rt></ruby>います。「でも<ruby>裏切<rt>うらぎ</rt></ruby>った」
+
+「わかっている。でも——」
+
+「<ruby>理由<rt>りゆう</rt></ruby>はいらない。<ruby>一緒<rt>いっしょ</rt></ruby>に<ruby>来<rt>く</rt></ruby>る？それとも一人でタワー社と<ruby>戦<rt>たたか</rt></ruby>う？」`,
+    choices: [
+      { text: '「一緒に行く」', next: 'analyze_data' },
+    ]
+  },
+
+  analyze_data: {
+    chapter: 4, atmo: 'reveal',
+    text: `あなたはコードを<ruby>解析<rt>かいせき</rt></ruby>します。
+
+<ruby>一時間<rt>いちじかん</rt></ruby>。<ruby>二時間<rt>にじかん</rt></ruby>。
+
+「見つけた」
+
+「何を？」
+
+「弱点。<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>には<ruby>中央<rt>ちゅうおう</rt></ruby>サーバーが<ruby>必要<rt>ひつよう</rt></ruby>。タワー社の<ruby>本社<rt>ほんしゃ</rt></ruby>の<ruby>地下<rt>ちか</rt></ruby>にある」
+
+影が<ruby>近<rt>ちか</rt></ruby>づきます。「<ruby>入<rt>はい</rt></ruby>れる？」
+
+「<ruby>理論上<rt>りろんじょう</rt></ruby>は……<ruby>危険<rt>きけん</rt></ruby>だ」
+
+「<ruby>危険<rt>きけん</rt></ruby>は<ruby>知<rt>し</rt></ruby>っている」影は<ruby>言<rt>い</rt></ruby>います。「でも<ruby>選択<rt>せんたく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>。あなたの。」`,
+    choices: [
+      { text: '「やってみる」', next: 'ch5_start' },
+      { text: '「別の方法がある」', next: 'kage_plan' },
+    ]
+  },
+
+  kage_plan: {
+    chapter: 4, atmo: 'calm',
+    text: `「<ruby>別<rt>べつ</rt></ruby>の<ruby>方法<rt>ほうほう</rt></ruby>がある」とあなたは<ruby>言<rt>い</rt></ruby>います。
+
+「<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>外部<rt>がいぶ</rt></ruby>に<ruby>送<rt>おく</rt></ruby>る。<ruby>記者<rt>きしゃ</rt></ruby>、<ruby>国際機関<rt>こくさいきかん</rt></ruby>——」
+
+影は<ruby>首<rt>くび</rt></ruby>を<ruby>振<rt>ふ</rt></ruby>ります。「<ruby>試<rt>こころ</rt></ruby>みた。<ruby>情報<rt>じょうほう</rt></ruby>は<ruby>届<rt>とど</rt></ruby>く<ruby>前<rt>まえ</rt></ruby>に<ruby>消<rt>き</rt></ruby>える。<ruby>警察<rt>けいさつ</rt></ruby>も、<ruby>政府<rt>せいふ</rt></ruby>も、<ruby>メディアも<rt>めでぃあも</rt></ruby>……全部タワー社が<ruby>見<rt>み</rt></ruby>ている」
+
+「じゃあ——」
+
+「サーバーを<ruby>直接<rt>ちょくせつ</rt></ruby><ruby>破壊<rt>はかい</rt></ruby>するしかない」`,
+    choices: [
+      { text: '「わかった。一緒に行く」', next: 'ch5_start' },
+    ]
+  },
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 5：侵入
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ch5_start: {
+    chapter: 5, atmo: 'danger',
+    text: `<div class="ch-divider">第五章：侵入</div>
+
+<b>タワー社本社。深夜。</b>
+
+あなたと影は<ruby>外<rt>そと</rt></ruby>に<ruby>立<rt>た</rt></ruby>っています。
+
+「<ruby>準備<rt>じゅんび</rt></ruby>いい？」
+
+あなたは<ruby>うなずきます<rt>うなずきます</rt></ruby>。
+
+<ruby>入館<rt>にゅうかん</rt></ruby>システムをハックします。<ruby>警備<rt>けいび</rt></ruby>カメラを<ruby>無効化<rt>むこうか</rt></ruby>します。<ruby>警察<rt>けいさつ</rt></ruby>の<ruby>通報<rt>つうほう</rt></ruby>をブロックします。
+
+「<ruby>完璧<rt>かんぺき</rt></ruby>」と影が<ruby>言<rt>い</rt></ruby>います。「<ruby>行<rt>い</rt></ruby>きましょう」
+
+<ruby>地下<rt>ちか</rt></ruby>へ。
+
+<ruby>三階分<rt>さんかいぶん</rt></ruby>。<ruby>廊下<rt>ろうか</rt></ruby>は<ruby>静<rt>しず</rt></ruby>かです。<ruby>危険<rt>きけん</rt></ruby>すぎるほど<ruby>静<rt>しず</rt></ruby>か。`,
+    choices: [
+      { text: '急いで進む', next: 'ch5_rush' },
+      { text: '慎重に進む', next: 'ch5_careful' },
+    ]
+  },
+
+  ch5_rush: {
+    chapter: 5, atmo: 'danger',
+    text: `<ruby>走<rt>はし</rt></ruby>ります。
+
+<ruby>警報<rt>けいほう</rt></ruby>が<ruby>鳴<rt>な</rt></ruby>ります。
+
+「罠だ！」と影が<ruby>叫<rt>さけ</rt></ruby>びます。
+
+Mr.シロが<ruby>現<rt>あらわ</rt></ruby>れます。<ruby>後ろ<rt>うしろ</rt></ruby>に<ruby>十人<rt>じゅうにん</rt></ruby>の<ruby>部下<rt>ぶか</rt></ruby>。
+
+「<ruby>待<rt>ま</rt></ruby>っていた」
+
+影があなたの<ruby>手<rt>て</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>きます。「<ruby>走<rt>はし</rt></ruby>って！」
+
+<ruby>路地<rt>ろじ</rt></ruby>へ。<ruby>暗号<rt>あんごう</rt></ruby>ドアへ。
+
+「<ruby>開<rt>あ</rt></ruby>けられる？」
+
+「<ruby>三十秒<rt>さんじゅうびょう</rt></ruby>くれ」`,
+    choices: [
+      { text: 'ハックする（急いで）', next: 'ch5_hack_rushed' },
+    ]
+  },
+
+  ch5_careful: {
+    chapter: 5, atmo: 'tense',
+    text: `<ruby>一歩<rt>いっぽ</rt></ruby>ずつ。
+
+<ruby>警備員<rt>けいびいん</rt></ruby>を<ruby>避<rt>さ</rt></ruby>けます。カメラの<ruby>死角<rt>しかく</rt></ruby>を<ruby>使<rt>つか</rt></ruby>います。
+
+<ruby>地下二階<rt>ちかにかい</rt></ruby>。
+
+「サーバールームは<ruby>向<rt>む</rt></ruby>こう」と影が<ruby>言<rt>い</rt></ruby>います。
+
+ドアに<ruby>着<rt>つ</rt></ruby>きました。<ruby>暗号<rt>あんごう</rt></ruby>ロック。
+
+「<ruby>開<rt>あ</rt></ruby>けられる？」
+
+「もちろん」`,
+    choices: [
+      { text: 'ハックする', next: 'ch5_hack_clean' },
+    ]
+  },
+
+  ch5_hack_rushed: {
+    chapter: 5, atmo: 'danger',
+    text: `<ruby>指<rt>ゆび</rt></ruby>が<ruby>震<rt>ふる</rt></ruby>えています。
+
+<ruby>コード<rt>こーど</rt></ruby>を<ruby>入力<rt>にゅうりょく</rt></ruby>します。ファイアウォールを<ruby>突破<rt>とっぱ</rt></ruby>します。
+
+「<ruby>二十秒<rt>にじゅうびょう</rt></ruby>」と影が<ruby>言<rt>い</rt></ruby>います。「<ruby>早<rt>はや</rt></ruby>く」
+
+<ruby>十秒<rt>じゅうびょう</rt></ruby>。
+
+<ruby>五秒<rt>ごびょう</rt></ruby>。
+
+カチッ。
+
+「<ruby>入<rt>はい</rt></ruby>った！」
+
+サーバールームへ。`,
+    choices: [
+      { text: '「神の目」を破壊する', next: 'ch6_start' },
+    ]
+  },
+
+  ch5_hack_clean: {
+    chapter: 5, atmo: 'calm',
+    text: `<ruby>静<rt>しず</rt></ruby>かに、<ruby>確実<rt>かくじつ</rt></ruby>に。
+
+<ruby>一分<rt>いっぷん</rt></ruby>でドアが<ruby>開<rt>あ</rt></ruby>きます。
+
+「<ruby>完璧<rt>かんぺき</rt></ruby>」と影が<ruby>言<rt>い</rt></ruby>います。
+
+サーバールームは<ruby>巨大<rt>きょだい</rt></ruby>です。<ruby>青<rt>あお</rt></ruby>い<ruby>光<rt>ひかり</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に、<ruby>何百<rt>なんびゃく</rt></ruby>ものサーバーが<ruby>並<rt>なら</rt></ruby>んでいます。
+
+「<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>はどれ？」
+
+影が<ruby>指<rt>さ</rt></ruby>します。「あれ」`,
+    choices: [
+      { text: '「神の目」を破壊する', next: 'ch6_start' },
+    ]
+  },
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CHAPTER 6：選択
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ch6_start: {
+    chapter: 6, atmo: 'reveal',
+    text: `<div class="ch-divider">第六章：選択</div>
+
+<b>サーバールーム。</b>
+
+あなたは<ruby>接続<rt>せつぞく</rt></ruby>します。
+
+「<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>」のコアに<ruby>入<rt>はい</rt></ruby>ります。
+
+<ruby>全<rt>すべ</rt></ruby>ての<ruby>情報<rt>じょうほう</rt></ruby>が<ruby>見<rt>み</rt></ruby>えます。<ruby>東京中<rt>とうきょうじゅう</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>。<ruby>全員<rt>ぜんいん</rt></ruby>の<ruby>秘密<rt>ひみつ</rt></ruby>。
+
+「<ruby>消<rt>け</rt></ruby>せる」とあなたは<ruby>言<rt>い</rt></ruby>います。「でも……」
+
+影が<ruby>隣<rt>となり</rt></ruby>に<ruby>来<rt>き</rt></ruby>ます。
+
+「でも？」
+
+「<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>先<rt>さき</rt></ruby>に<ruby>全部<rt>ぜんぶ</rt></ruby>コピーすることも<ruby>できる<rt>できる</rt></ruby>。タワー社を<ruby>永遠<rt>えいえん</rt></ruby>に<ruby>追<rt>お</rt></ruby>い続けることが……」
+
+影はあなたを<ruby>見<rt>み</rt></ruby>ます。
+
+「<ruby>選択<rt>せんたく</rt></ruby>は<ruby>あなた<rt>あなた</rt></ruby>の」`,
+    choices: [
+      { text: '全て消去する（正義のエンディング）', next: 'end_justice' },
+      { text: '情報をコピーして消去する（力のエンディング）', next: 'end_power' },
+      { text: '影と一緒に逃げる（パートナーエンディング）', next: 'end_partner' },
+      { text: 'タワー社に通報する（裏切りエンディング）', next: 'end_betrayal' },
+    ]
+  },
+
+  // ENDINGS
+  end_justice: {
+    chapter: 6, atmo: 'calm',
+    ending: true,
+    endId: 'justice',
+    text: `あなたは<ruby>削除<rt>さくじょ</rt></ruby>コマンドを<ruby>実行<rt>じっこう</rt></ruby>します。
+
+「<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>」が<ruby>消<rt>き</rt></ruby>えます。
+
+<ruby>東京中<rt>とうきょうじゅう</rt></ruby>の<ruby>監視カメラ<rt>かんしかめら</rt></ruby>が<ruby>落<rt>お</rt></ruby>ちます。
+
+「<ruby>終<rt>お</rt></ruby>わった」と影が<ruby>言<rt>い</rt></ruby>います。<ruby>静<rt>しず</rt></ruby>かな<ruby>声<rt>こえ</rt></ruby>で。
+
+「<ruby>次<rt>つぎ</rt></ruby>は？」
+
+「<ruby>逃<rt>に</rt></ruby>げる。一緒に」
+
+<span class="good">二人は<ruby>東京<rt>とうきょう</rt></ruby>の<ruby>夜<rt>よる</rt></ruby>の<ruby>中<rt>なか</rt></ruby>へ<ruby>消<rt>き</rt></ruby>えていきました。</span>`,
+    choices: []
+  },
+
+  end_power: {
+    chapter: 6, atmo: 'tense',
+    ending: true,
+    endId: 'power',
+    text: `あなたは<ruby>全<rt>すべ</rt></ruby>ての<ruby>情報<rt>じょうほう</rt></ruby>をコピーします。それから<ruby>消去<rt>しょうきょ</rt></ruby>します。
+
+「<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>」は<ruby>死<rt>し</rt></ruby>にます。でも——
+
+あなたの<ruby>手<rt>て</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に、タワー社の<ruby>全<rt>すべ</rt></ruby>ての<ruby>秘密<rt>ひみつ</rt></ruby>が<ruby>残<rt>のこ</rt></ruby>ります。
+
+影があなたを<ruby>見<rt>み</rt></ruby>ます。<ruby>悲<rt>かな</rt></ruby>しそうに。
+
+「<ruby>同<rt>おな</rt></ruby>じことをしている」
+
+「<ruby>違<rt>ちが</rt></ruby>う。<ruby>私<rt>わたし</rt></ruby>は<ruby>使<rt>つか</rt></ruby>わない」
+
+「……<ruby>信<rt>しん</rt></ruby>じる」
+
+<span class="warn"><ruby>どちらが<rt>どちらが</rt></ruby><ruby>正<rt>ただ</rt></ruby>しいか、あなたにはわかりません。</span>`,
+    choices: []
+  },
+
+  end_partner: {
+    chapter: 6, atmo: 'reveal',
+    ending: true,
+    endId: 'partner',
+    text: `「<ruby>逃<rt>に</rt></ruby>げよう」とあなたは<ruby>言<rt>い</rt></ruby>います。
+
+影は<ruby>驚<rt>おどろ</rt></ruby>きます。「でも——システムは——」
+
+「<ruby>命<rt>いのち</rt></ruby>の<ruby>方<rt>ほう</rt></ruby>が<ruby>大切<rt>たいせつ</rt></ruby>だ」
+
+<ruby>静寂<rt>せいじゃく</rt></ruby>。
+
+影は<ruby>笑顔<rt>えがお</rt></ruby>を<ruby>見<rt>み</rt></ruby>せます。<ruby>本当<rt>ほんとう</rt></ruby>の<ruby>笑顔<rt>えがお</rt></ruby>を。<ruby>初<rt>はじ</rt></ruby>めて。
+
+「行きましょう」
+
+二人は<ruby>東京<rt>とうきょう</rt></ruby>を<ruby>出<rt>で</rt></ruby>ます。<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>はまだ<ruby>動<rt>うご</rt></ruby>いています。でも——
+
+<span class="good">二人には<ruby>自由<rt>じゆう</rt></ruby>があります。</span>
+
+<ruby>それで<rt>それで</rt></ruby>十分。`,
+    choices: []
+  },
+
+  end_betrayal: {
+    chapter: 6, atmo: 'danger',
+    ending: true,
+    endId: 'betrayal',
+    text: `あなたは<ruby>通報<rt>つうほう</rt></ruby>します。
+
+Mr.シロが<ruby>現<rt>あらわ</rt></ruby>れます。
+
+影はあなたを<ruby>見<rt>み</rt></ruby>ます。<ruby>悲<rt>かな</rt></ruby>しそうに。<ruby>驚<rt>おどろ</rt></ruby>いていない。
+
+「<ruby>知<rt>し</rt></ruby>っていた」と<ruby>影<rt>かげ</rt></ruby>は<ruby>言<rt>い</rt></ruby>います。「でも——<ruby>希望<rt>きぼう</rt></ruby>した」
+
+Mr.シロが<ruby>支払<rt>しはら</rt></ruby>います。<ruby>一千万<rt>いっせんまん</rt></ruby>。
+
+あなたの<ruby>事務所<rt>じむしょ</rt></ruby>に<ruby>戻<rt>もど</rt></ruby>ります。<ruby>窓<rt>まど</rt></ruby>から<ruby>東京<rt>とうきょう</rt></ruby>を<ruby>見<rt>み</rt></ruby>ます。
+
+<ruby>神<rt>かみ</rt></ruby>の<ruby>目<rt>め</rt></ruby>が<ruby>見<rt>み</rt></ruby>ています。あなたも。<ruby>今<rt>いま</rt></ruby>はその<ruby>一部<rt>いちぶ</rt></ruby>。
+
+<span class="warn"><ruby>お金<rt>おかね</rt></ruby>の<ruby>味<rt>あじ</rt></ruby>は<ruby>苦<rt>にが</rt></ruby>い。</span>`,
+    choices: []
+  },
+};
+
+const ENDINGS = {
+  justice:  { icon: '🌃', title: '光の道', sub: 'エンディング A', desc: '「神の目」は消えました。東京の人々は知らないうちに自由を取り戻しました。あなたと影は別々の道へ——でも二人は同じ夜空の下にいます。' },
+  power:    { icon: '⚖️',  title: '二つの影', sub: 'エンディング B', desc: '情報は手の中にあります。使うか使わないか——その選択は、あなた自身が決めることです。' },
+  partner:  { icon: '🌒', title: 'シャドウパートナー', sub: 'エンディング C ★ベストエンド', desc: '「神の目」は残りました。でも二人は自由です。世界は完璧じゃない。でも、一緒にいれば——きっと大丈夫。' },
+  betrayal: { icon: '💀', title: '裏切りの代償', sub: 'エンディング D', desc: 'お金はあります。でも影の悲しそうな目が忘れられません。神の目が見ています。あなたも、今はその一部。' },
+};
+
+// ══════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════
+function renderScene(sceneId) {
+  const scene = SCENES[sceneId];
+  if (!scene) return;
+
+  currentScene = sceneId;
+  currentChapter = scene.chapter;
+
+  // Update header
+  document.getElementById('chapterBadge').textContent = `CH ${scene.chapter}`;
+  setAtmo(scene.atmo || 'neutral');
+
+  // Render text
+  const storyText = document.getElementById('storyText');
+  storyText.innerHTML = scene.text;
+  storyText.style.animation = 'none';
+  void storyText.offsetWidth;
+  storyText.style.animation = 'fadeIn 0.5s ease';
+
+  // Scroll to top
+  document.getElementById('storyArea').scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Render choices
+  const choicesArea = document.getElementById('choicesArea');
+  choicesArea.innerHTML = '';
+  if (scene.choices && scene.choices.length > 0) {
+    scene.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = choice.text;
+      btn.onclick = () => renderScene(choice.next);
+      choicesArea.appendChild(btn);
+    });
+  }
+
+  // Check for ending
+  if (scene.ending) {
+    setTimeout(() => showEnding(scene.endId), 1200);
+  }
+}
+
+function showEnding(endId) {
+  const e = ENDINGS[endId];
+  if (!e) return;
+  setAtmo('ending');
+  document.getElementById('endIcon').textContent = e.icon;
+  document.getElementById('endTitle').textContent = e.title;
+  document.getElementById('endSub').textContent = e.sub;
+  document.getElementById('endDesc').textContent = e.desc;
+  document.getElementById('endingScreen').classList.remove('hidden');
+}
+
+// ══════════════════════════════════════════════════
+// SAVE / LOAD
+// ══════════════════════════════════════════════════
+function getSaves() {
+  const saves = [];
+  for (let i = 1; i <= 3; i++) {
+    const raw = localStorage.getItem(`shadow_save_${i}`);
+    saves.push(raw ? JSON.parse(raw) : null);
+  }
+  return saves;
+}
+
+function openSavePanel(mode) {
+  panelMode = mode;
+  setPanelMode(mode);
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function setPanelMode(mode) {
+  panelMode = mode;
+  document.getElementById('panelTitle').textContent = mode === 'save' ? 'セーブ' : 'ロード';
+  document.getElementById('btnSave').classList.toggle('active', mode === 'save');
+  document.getElementById('btnLoad').classList.toggle('active', mode === 'load');
+  renderSaveSlots();
+}
+
+function renderSaveSlots() {
+  const saves = getSaves();
+  const container = document.getElementById('saveSlots');
+  container.innerHTML = '';
+  saves.forEach((save, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'save-slot' + (save ? '' : ' empty');
+    slot.innerHTML = `
+      <div class="save-slot-label">SLOT ${i + 1}</div>
+      <div class="save-slot-data">${save ? `第${save.chapter}章 — ${save.sceneName}` : '空のスロット'}</div>
+    `;
+    slot.onclick = () => {
+      if (panelMode === 'save') {
+        const sceneName = SCENES[currentScene]?.text?.replace(/<[^>]+>/g, '').slice(0,20) + '…' || '???';
+        localStorage.setItem(`shadow_save_${i+1}`, JSON.stringify({ scene: currentScene, chapter: currentChapter, sceneName }));
+        showToast(`スロット ${i+1} に保存しました`);
+        closeSavePanel();
+      } else {
+        if (save) {
+          closeSavePanel();
+          renderScene(save.scene);
+          showToast(`スロット ${i+1} からロードしました`);
+        }
+      }
+    };
+    container.appendChild(slot);
+  });
+}
+
+function closeSavePanel() {
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════════════
+// TITLE / RESTART
+// ══════════════════════════════════════════════════
+function startGame() {
+  document.getElementById('titleScreen').classList.add('hidden');
+  renderScene('start');
+}
+
+function restartGame() {
+  document.getElementById('endingScreen').classList.add('hidden');
+  document.getElementById('titleScreen').classList.remove('hidden');
+  setAtmo('neutral');
+}
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════════
+// AUTO-CHAPTER SAVE
+// ══════════════════════════════════════════════════
+const autoSaveChapters = new Set();
+const origRender = window.renderScene;
+window.addEventListener('DOMContentLoaded', () => {
+  // intercept renderScene to auto-save on new chapters
+});
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+// Auto-save on chapter change
+let lastAutoChapter = 0;
+const _renderScene = renderScene;
+window.renderScene = function(sceneId) {
+  _renderScene(sceneId);
+  const s = SCENES[sceneId];
+  if (s && s.chapter > lastAutoChapter) {
+    lastAutoChapter = s.chapter;
+    if (s.chapter > 1) {
+      localStorage.setItem('shadow_auto', JSON.stringify({ scene: sceneId, chapter: s.chapter, sceneName: `第${s.chapter}章開始` }));
+    }
+  }
+};
+
+// Init: just show title screen
+setAtmo('neutral');
+</script>
+</body>
+</html>

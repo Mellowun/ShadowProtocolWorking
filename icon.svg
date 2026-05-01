@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#050810"/>
+  <rect x="0" y="0" width="512" height="512" rx="80" fill="url(#grid)" opacity="0.4"/>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#00e5ff" stroke-width="0.5" opacity="0.3"/>
+    </pattern>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <text x="256" y="340" font-family="serif" font-size="300" font-weight="900"
+    text-anchor="middle" fill="none" stroke="#00e5ff" stroke-width="3"
+    filter="url(#glow)" opacity="0.9">影</text>
+  <rect x="60" y="420" width="392" height="1" fill="#00e5ff" opacity="0.5"/>
+  <text x="256" y="460" font-family="monospace" font-size="28" letter-spacing="12"
+    text-anchor="middle" fill="#00e5ff" opacity="0.6">PROTOCOL</text>
+</svg>
